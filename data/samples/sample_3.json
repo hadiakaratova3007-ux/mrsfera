@@ -1,0 +1,58 @@
+[
+  {
+    "fio": "Беков А.Р.",
+    "score": 52,
+    "absences": 0,
+    "confidence": 0.97,
+    "note": ""
+  },
+  {
+    "fio": "Гелисханова А.М.",
+    "score": 61,
+    "absences": 0,
+    "confidence": 0.96,
+    "note": ""
+  },
+  {
+    "fio": "Долгиев М.И.",
+    "score": 36,
+    "absences": 2,
+    "confidence": 0.91,
+    "note": ""
+  },
+  {
+    "fio": "Зязикова Х.Б.",
+    "score": 63,
+    "absences": 0,
+    "confidence": 0.98,
+    "note": ""
+  },
+  {
+    "fio": "Келигов У.С.",
+    "score": 35,
+    "absences": 1,
+    "confidence": 0.66,
+    "note": "Неразборчивая 5 (похожа на 3)"
+  },
+  {
+    "fio": "Осканова Т.А.",
+    "score": 54,
+    "absences": 0,
+    "confidence": 0.95,
+    "note": ""
+  },
+  {
+    "fio": "Тумгоев И.Х.",
+    "score": 29,
+    "absences": 4,
+    "confidence": 0.93,
+    "note": ""
+  },
+  {
+    "fio": "Цечоева Р.М.",
+    "score": 60,
+    "absences": 0,
+    "confidence": 0.97,
+    "note": ""
+  }
+]

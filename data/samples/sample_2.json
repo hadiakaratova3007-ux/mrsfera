@@ -1,0 +1,51 @@
+[
+  {
+    "fio": "Аушев М.Б.",
+    "score": 28,
+    "absences": 0,
+    "confidence": 0.96,
+    "note": ""
+  },
+  {
+    "fio": "Богатырёва Х.А.",
+    "score": 31,
+    "absences": 0,
+    "confidence": 0.95,
+    "note": ""
+  },
+  {
+    "fio": "Ведзижев И.М.",
+    "score": 19,
+    "absences": 2,
+    "confidence": 0.68,
+    "note": "Смазано чернилами (14 или 19)"
+  },
+  {
+    "fio": "Горчханова А.Р.",
+    "score": 34,
+    "absences": 0,
+    "confidence": 0.98,
+    "note": ""
+  },
+  {
+    "fio": "Даурбеков А.С.",
+    "score": 21,
+    "absences": 3,
+    "confidence": 0.92,
+    "note": ""
+  },
+  {
+    "fio": "Картоева М.И.",
+    "score": 25,
+    "absences": 1,
+    "confidence": 0.94,
+    "note": ""
+  },
+  {
+    "fio": "Торшхоева Л.Х.",
+    "score": 33,
+    "absences": 0,
+    "confidence": 0.96,
+    "note": ""
+  }
+]

@@ -1,0 +1,21 @@
+# Виртуальные окружения и кэш Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Секреты и локальная БД
+.env
+data/*.db
+*.db
+*.sqlite
+*.sqlite-journal
+
+# Временные файлы и логи
+node_modules/
+uploads/
+*.log
+.DS_Store
+~$*.pptx
+~$*.xlsx
+~$*.docx

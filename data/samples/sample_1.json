@@ -1,0 +1,79 @@
+[
+  {
+    "fio": "Алиев М.И.",
+    "score": 44,
+    "absences": 0,
+    "confidence": 0.97,
+    "note": ""
+  },
+  {
+    "fio": "Барахоева А.Р.",
+    "score": 38,
+    "absences": 1,
+    "confidence": 0.95,
+    "note": ""
+  },
+  {
+    "fio": "Гагиев Т.М.",
+    "score": 27,
+    "absences": 2,
+    "confidence": 0.64,
+    "note": "Нечёткая цифра (похожа на 21 или 27)"
+  },
+  {
+    "fio": "Дзортова Л.Х.",
+    "score": 49,
+    "absences": 0,
+    "confidence": 0.96,
+    "note": ""
+  },
+  {
+    "fio": "Евлоев А.С.",
+    "score": 55,
+    "absences": 0,
+    "confidence": 0.89,
+    "note": "Исправление поверх цифры, значение > 50"
+  },
+  {
+    "fio": "Кодзоева З.Б.",
+    "score": 28,
+    "absences": 1,
+    "confidence": 0.93,
+    "note": ""
+  },
+  {
+    "fio": "Мальсагов И.А.",
+    "score": null,
+    "absences": 0,
+    "confidence": 0.55,
+    "note": "Пустая ячейка без отметки «н»"
+  },
+  {
+    "fio": "Оздоева М.М.",
+    "score": 35,
+    "absences": 0,
+    "confidence": 0.94,
+    "note": ""
+  },
+  {
+    "fio": "Плиев Х.И.",
+    "score": 21,
+    "absences": 3,
+    "confidence": 0.92,
+    "note": ""
+  },
+  {
+    "fio": "Хамхоева Ф.Ю.",
+    "score": 41,
+    "absences": 0,
+    "confidence": 0.97,
+    "note": ""
+  },
+  {
+    "fio": "Сагов Р.И.",
+    "score": 32,
+    "absences": 1,
+    "confidence": 0.91,
+    "note": "Есть в бумажном журнале"
+  }
+]
