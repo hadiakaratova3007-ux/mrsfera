@@ -1,7 +1,9 @@
 # МРСфера — ИИ-ассистент оцифровки и переноса журналов МРС
 
 > **Хакатон «Искусственный интеллект для образования»** (СберОбразование × Школа 21)  
-> **Автор:** Каратова Хаджет Расуловна (выпускница Академии цифрового развития, участница Бизнес-акселератора Ингушетии — «Ваша точка роста»)
+> **Автор:** Каратова Хаджет Расуловна (выпускница Академии цифрового развития, участница Бизнес-акселератора Ингушетии — «Ваша точка роста»)  
+> **Рабочий веб-сервис (онлайн без установки):** https://mrsfera-r8at8b3cakifulfwfdaqs7.streamlit.app/  
+> **Исходный код (GitHub):** https://github.com/hadiakaratova3007-ux/mrsfera
 
 **МРСфера** — веб-сервис (MVP), который автоматизирует перенос баллов и пропусков из бумажного журнала преподавателя в электронную ведомость и ЭИОС вуза за 1–2 минуты вместо 15–20 минут ручного ввода.
 
@@ -123,8 +125,10 @@
 ```text
 mrsfera/
 ├── app.py                   # Основной веб-интерфейс Streamlit
+├── ui_theme.py              # Визуальная тема и компоненты интерфейса
 ├── requirements.txt         # Зависимости Python
 ├── .env.example             # Шаблон переменных окружения
+├── PRODUCT_REPORT.md        # Продуктовый отчёт (исследование, барьеры, тех. описание)
 ├── core/
 │   ├── config.py            # Загрузка настроек и лимитов из .env
 │   ├── db.py                # SQLite: сессии, версии, квоты LLM, ЭИОС
@@ -140,33 +144,40 @@ mrsfera/
 
 ---
 
-## Быстрый старт (инструкция по запуску)
+## Быстрый старт (для жюри и локального запуска)
+
+### Вариант А — Открыть готовый веб-сервис онлайн (рекомендуется)
+
+> **Без установки и настройки ключей:** https://mrsfera-r8at8b3cakifulfwfdaqs7.streamlit.app/  
+> На развёрнутом стенде уже подключён GigaChat API (`GigaChat-2-Max` + `GigaChat-2`).
+
+---
+
+### Вариант Б — Локальный запуск с GitHub
 
 Требуется **Python 3.10+**.
 
-### 1. Клонирование и установка зависимостей
+#### 1. Клонирование и установка зависимостей
 
 **Windows (PowerShell):**
 
 ```powershell
-git clone <URL_ВАШЕГО_РЕПОЗИТОРИЯ>
+git clone https://github.com/hadiakaratova3007-ux/mrsfera.git
 cd mrsfera
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 **macOS / Linux:**
 
 ```bash
-git clone <URL_ВАШЕГО_РЕПОЗИТОРИЯ>
+git clone https://github.com/hadiakaratova3007-ux/mrsfera.git
 cd mrsfera
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+./.venv/bin/python -m pip install -r requirements.txt
 ```
 
-### 2. Настройка окружения (`.env`)
+#### 2. Настройка окружения (`.env`)
 
 Создайте файл `.env` в корне проекта (или скопируйте `.env.example`):
 
@@ -191,10 +202,18 @@ LLM_LIMIT_WINDOW_HOURS=24
 APP_BASE_URL=http://localhost:8501
 ```
 
-### 3. Запуск веб-сервиса
+#### 3. Запуск веб-сервиса
+
+**Windows (PowerShell):**
+
+```powershell
+.\.venv\Scripts\streamlit.exe run app.py
+```
+
+**macOS / Linux:**
 
 ```bash
-streamlit run app.py
+./.venv/bin/streamlit run app.py
 ```
 
 Приложение откроется в браузере по адресу `http://localhost:8501`.
