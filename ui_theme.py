@@ -52,10 +52,13 @@ h1, h2, h3, h4, .ed-hero-title, .ed-step-title, .mr-card-title, .mr-kpi-value {
     font-variant-numeric: tabular-nums !important;
 }
 
-#MainMenu, footer, header[data-testid="stHeader"] {
+#MainMenu, footer, [data-testid="stToolbarActions"], [data-testid="stDecoration"] {
     display: none !important;
     visibility: hidden !important;
     height: 0 !important;
+}
+header[data-testid="stHeader"] {
+    background: transparent !important;
 }
 
 .block-container {

@@ -759,7 +759,18 @@ with st.sidebar:
     st.progress(min(1.0, used_calls / limit_calls))
 
     token = db.share_token(sid)
-    share_url = f"{config.APP_BASE_URL}/?share={token}"
+    base_url = config.APP_BASE_URL
+    try:
+        headers = st.context.headers
+        host = headers.get("x-forwarded-host") or headers.get("host")
+        if host and (not base_url or "localhost" in base_url or "127.0.0.1" in base_url):
+            proto = headers.get("x-forwarded-proto") or (
+                "http" if host.startswith(("localhost", "127.0.0.1")) else "https"
+            )
+            base_url = f"{proto}://{host}"
+    except Exception:
+        pass
+    share_url = f"{base_url.rstrip('/')}/?share={token}"
     with st.expander("Гостевая ссылка (только чтение)", expanded=read_only):
         st.caption("Передайте ссылку коллеге или в деканат для просмотра актуальной версии:")
         st.code(share_url, language=None)
@@ -1727,6 +1738,12 @@ with tabs[3]:
                 use_container_width=True,
             ):
                 db.log_export(sid, "csv")
+
+        st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown("##### Персональная гостевая ссылка для деканата (только чтение)")
+            st.caption("Скопируйте ссылку и отправьте заведующему кафедрой или в деканат — они увидят актуальную ведомость без права редактирования.")
+            st.code(share_url, language=None)
 
 # ---------- Вкладка 5: Версии и аудит ----------
 with tabs[4]:
