@@ -989,20 +989,41 @@ if active_tab == TAB_NAMES[0]:
             f'<div class="mr-card-title">2. Фото или скан бумажного журнала</div>'
             f"{img_badge}"
             f"</div>"
-            f'<p class="mr-card-desc">Форматы JPG или PNG. Поддерживаются как один столбец баллов, так и несколько дат с пропусками «н».</p>'
+            f'<p class="mr-card-desc">Загрузите JPG/PNG или откройте камеру прямо на сайте. Поддерживаются один столбец баллов и несколько дат с «н».</p>'
             f"</div>",
             unsafe_allow_html=True,
         )
-        img_file = st.file_uploader(
-            "Загрузить фото журнала",
-            type=["jpg", "jpeg", "png"],
+        photo_src_mode = st.radio(
+            "Способ получения фото",
+            options=["Загрузить файл (или снять телефоном)", "Камера прямо на сайте"],
+            horizontal=True,
             disabled=read_only,
             label_visibility="collapsed",
+            key="photo_src_mode",
         )
-        if img_file is not None:
-            st.session_state["image_bytes"] = img_file.getvalue()
-            st.session_state["image_name"] = img_file.name
-            st.session_state["sample_id"] = None
+        if photo_src_mode == "Загрузить файл (или снять телефоном)":
+            img_file = st.file_uploader(
+                "Загрузить фото журнала",
+                type=["jpg", "jpeg", "png"],
+                disabled=read_only,
+                label_visibility="collapsed",
+            )
+            if img_file is not None:
+                st.session_state["image_bytes"] = img_file.getvalue()
+                st.session_state["image_name"] = img_file.name
+                st.session_state["sample_id"] = None
+        else:
+            st.caption("Разрешите доступ к камере в браузере, наведите на разворот журнала и нажмите кнопку съёмки.")
+            cam_file = st.camera_input(
+                "Наведите камеру на лист бумажного журнала",
+                disabled=read_only,
+                label_visibility="collapsed",
+                key="journal_cam_input",
+            )
+            if cam_file is not None:
+                st.session_state["image_bytes"] = cam_file.getvalue()
+                st.session_state["image_name"] = cam_file.name or "camera_journal.jpg"
+                st.session_state["sample_id"] = None
 
         if "image_bytes" in st.session_state:
             st.image(
