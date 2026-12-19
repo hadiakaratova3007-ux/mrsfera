@@ -808,16 +808,42 @@ ui_theme.render_edtech_stepper(
     version_count=len(versions_now),
 )
 
-tabs = st.tabs([
+TAB_NAMES = [
     "1. Загрузка и сверка",
     "2. Ведомость",
     "3. Аналитика и ФЗ-152",
     "4. ЭИОС и экспорт",
     "5. Версии и аудит",
-])
+]
+
+
+def _go_tab(idx: int, success_msg: str | None = None) -> None:
+    """Переключает активный раздел и перерисовывает экран."""
+    st.session_state["_nav_target"] = TAB_NAMES[idx]
+    if success_msg:
+        st.session_state["_flash_success"] = success_msg
+    st.rerun()
+
+
+if "_nav_target" in st.session_state:
+    st.session_state["active_tab"] = st.session_state.pop("_nav_target")
+elif "active_tab" not in st.session_state:
+    st.session_state["active_tab"] = TAB_NAMES[1] if (read_only and "table_df" in st.session_state) else TAB_NAMES[0]
+
+with st.container(key="ed_nav_bar"):
+    active_tab = st.radio(
+        "Раздел",
+        options=TAB_NAMES,
+        horizontal=True,
+        label_visibility="collapsed",
+        key="active_tab",
+    )
+
+if "_flash_success" in st.session_state:
+    st.success(st.session_state.pop("_flash_success"))
 
 # ---------- Вкладка 1: Загрузка и сверка ----------
-with tabs[0]:
+if active_tab == TAB_NAMES[0]:
     if catalog and not read_only:
         with st.expander("Быстрый старт на встроенных примерах", expanded=False):
             sample_titles = {s["title"]: s for s in catalog}
@@ -1045,21 +1071,31 @@ with tabs[0]:
             st.session_state["meta"]["calc_module_status"] = auto_eval
             st.session_state["work_mode_radio"] = WORK_MODE_OPTIONS[1 if auto_eval else 0]
             ver_no = _save_snapshot(sid, "recognition", f"Распознавание: {ocr_source}")
-            st.success(f"Сверка завершена ({ocr_source}). Сохранена версия v{ver_no} — перейдите на вкладку «2. Ведомость».")
             mismatch_msg = _check_photo_mismatch(result_df)
             if mismatch_msg:
+                st.session_state["photo_mismatch_msg"] = mismatch_msg
                 st.error(mismatch_msg)
+            else:
+                st.session_state.pop("photo_mismatch_msg", None)
+                _go_tab(1, f"Сверка завершена ({ocr_source}). Сохранена версия v{ver_no}.")
         except llm.RateLimitError as exc:
             st.error(str(exc))
 
+    if st.session_state.get("photo_mismatch_msg") and "table_df" in st.session_state:
+        if st.button("Всё равно перейти к ведомости →", use_container_width=True, key="btn_force_goto_vedomost"):
+            st.session_state.pop("photo_mismatch_msg", None)
+            _go_tab(1)
+
 # ---------- Вкладка 2: Ведомость ----------
-with tabs[1]:
+elif active_tab == TAB_NAMES[1]:
     if "table_df" not in st.session_state:
         _render_empty_state(
             "Ведомость ещё не сформирована",
             "Загрузите список группы и фото журнала на вкладке «1. Загрузка и сверка», затем запустите распознавание.",
             icon="▤",
         )
+        if st.button("← Перейти к загрузке журнала", use_container_width=True, key="btn_empty_to_upload_2"):
+            _go_tab(0)
     else:
         meta = _current_meta()
         df = st.session_state["table_df"]
@@ -1362,14 +1398,25 @@ with tabs[1]:
                     st.success(f"Пересчитано и сохранено как версия v{ver_no}.")
                     st.rerun()
 
+        st.markdown("<div style='height:0.35rem'></div>", unsafe_allow_html=True)
+        nav2_1, nav2_2 = st.columns(2)
+        with nav2_1:
+            if st.button("Далее: Аналитика и ФЗ-152 →", use_container_width=True, key="btn_v_to_ai"):
+                _go_tab(2)
+        with nav2_2:
+            if st.button("Перейти к ЭИОС и экспорту →", use_container_width=True, key="btn_v_to_eios"):
+                _go_tab(3)
+
 # ---------- Вкладка 3: Аналитика и ФЗ-152 ----------
-with tabs[2]:
+elif active_tab == TAB_NAMES[2]:
     if "table_df" not in st.session_state:
         _render_empty_state(
             "Нет данных для аналитики",
             "Сначала выполните распознавание ведомости на вкладке «1. Загрузка и сверка».",
             icon="✦",
         )
+        if st.button("← Перейти к загрузке журнала", use_container_width=True, key="btn_empty_to_upload_3"):
+            _go_tab(0)
     else:
         meta = _current_meta()
         df = st.session_state["table_df"]
@@ -1445,14 +1492,21 @@ with tabs[2]:
                     hide_index=True,
                 )
 
+        if st.session_state.get("ai_summary") or read_only:
+            st.markdown("<div style='height:0.35rem'></div>", unsafe_allow_html=True)
+            if st.button("Далее: ЭИОС и экспорт →", type="primary", use_container_width=True, key="btn_ai_to_eios"):
+                _go_tab(3)
+
 # ---------- Вкладка 4: ЭИОС и экспорт ----------
-with tabs[3]:
+elif active_tab == TAB_NAMES[3]:
     if "table_df" not in st.session_state:
         _render_empty_state(
             "Перенос в ЭИОС и экспорт пока недоступны",
             "После распознавания и проверки ведомости здесь откроется отправка выбранных дат в ЭИОС и выгрузка в XLSX, PDF, CSV.",
             icon="⤓",
         )
+        if st.button("← Перейти к загрузке журнала", use_container_width=True, key="btn_empty_to_upload_4"):
+            _go_tab(0)
     else:
         meta = _current_meta()
         df = st.session_state["table_df"]
@@ -1746,7 +1800,7 @@ with tabs[3]:
             st.code(share_url, language=None)
 
 # ---------- Вкладка 5: Версии и аудит ----------
-with tabs[4]:
+elif active_tab == TAB_NAMES[4]:
     col_v, col_l = st.columns(2, gap="large")
 
     with col_v:
@@ -1784,8 +1838,7 @@ with tabs[4]:
                             st.session_state["ai_summary"] = old_payload.get("ai_summary", "")
                             st.session_state["mapping_table"] = old_payload.get("mapping_table", [])
                             _save_snapshot(sid, "rollback", f"Откат к версии v{target_ver}")
-                            st.success(f"Восстановлена версия v{target_ver}.")
-                            st.rerun()
+                            _go_tab(1, f"Восстановлена версия v{target_ver}.")
 
     with col_l:
         st.markdown("#### Журнал обращений к LLM")

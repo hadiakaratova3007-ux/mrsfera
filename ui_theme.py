@@ -266,6 +266,41 @@ header[data-testid="stHeader"] {
     background: var(--ed-yellow);
 }
 
+/* Навигационные пилюли с программным переключением */
+.st-key-ed_nav_bar [data-testid="stRadio"] > div[role="radiogroup"] {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.45rem !important;
+    background: var(--ed-surface) !important;
+    padding: 0.42rem !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--ed-border) !important;
+    box-shadow: 0 4px 16px rgba(15, 14, 51, 0.04) !important;
+    margin-bottom: 1.05rem !important;
+}
+.st-key-ed_nav_bar [data-testid="stRadio"] label {
+    border-radius: 999px !important;
+    padding: 0.48rem 1.05rem !important;
+    margin: 0 !important;
+    font-weight: 600 !important;
+    font-size: 0.86rem !important;
+    color: var(--ed-muted) !important;
+    background: transparent !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+}
+.st-key-ed_nav_bar [data-testid="stRadio"] label > div:not(:has([data-testid="stMarkdownContainer"])):not(:has(p)) {
+    display: none !important;
+}
+.st-key-ed_nav_bar [data-testid="stRadio"] label:has(input:checked) {
+    background: var(--ed-navy) !important;
+    color: #FFFFFF !important;
+}
+.st-key-ed_nav_bar [data-testid="stRadio"] label:has(input:checked) p,
+.st-key-ed_nav_bar [data-testid="stRadio"] label:has(input:checked) span {
+    color: #FFFFFF !important;
+}
+
 /* Вкладки */
 .stTabs [data-baseweb="tab-list"] {
     gap: 0.45rem !important;
@@ -414,11 +449,20 @@ div[data-testid="stExpander"] {
         gap: 0.3rem !important;
         -webkit-overflow-scrolling: touch;
     }
-    .stTabs [data-baseweb="tab"] {
+    .stTabs [data-baseweb="tab"],
+    .st-key-ed_nav_bar [data-testid="stRadio"] label {
         white-space: nowrap !important;
         flex: 0 0 auto !important;
         padding: 0.44rem 0.85rem !important;
         font-size: 0.82rem !important;
+    }
+    .st-key-ed_nav_bar [data-testid="stRadio"] > div[role="radiogroup"] {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        border-radius: 18px !important;
+        padding: 0.32rem !important;
+        gap: 0.3rem !important;
+        -webkit-overflow-scrolling: touch;
     }
     .mr-card, .mr-dist-card, .mr-eios-banner, .mr-privacy-banner, .mr-action-bar, .mr-kpi,
     div[data-testid="stVerticalBlockBorderWrapper"] {
