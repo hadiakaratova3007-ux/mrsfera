@@ -989,19 +989,20 @@ if active_tab == TAB_NAMES[0]:
             f'<div class="mr-card-title">2. Фото или скан бумажного журнала</div>'
             f"{img_badge}"
             f"</div>"
-            f'<p class="mr-card-desc">Загрузите JPG/PNG или откройте камеру прямо на сайте. Поддерживаются один столбец баллов и несколько дат с «н».</p>'
+            f'<p class="mr-card-desc">Загрузите фото (JPG/PNG) или снимите прямо на сайте. Поддерживаются один столбец и несколько дат с «н».</p>'
             f"</div>",
             unsafe_allow_html=True,
         )
         photo_src_mode = st.radio(
             "Способ получения фото",
-            options=["Загрузить файл (или снять телефоном)", "Камера прямо на сайте"],
+            options=["Загрузить фото", "Снять камерой"],
             horizontal=True,
             disabled=read_only,
             label_visibility="collapsed",
             key="photo_src_mode",
         )
-        if photo_src_mode == "Загрузить файл (или снять телефоном)":
+        if photo_src_mode == "Загрузить фото":
+            st.caption("На телефоне через «Загрузить» можно сразу выбрать родную камеру — это даёт максимальную чёткость.")
             img_file = st.file_uploader(
                 "Загрузить фото журнала",
                 type=["jpg", "jpeg", "png"],
@@ -1013,13 +1014,15 @@ if active_tab == TAB_NAMES[0]:
                 st.session_state["image_name"] = img_file.name
                 st.session_state["sample_id"] = None
         else:
-            st.caption("Разрешите доступ к камере в браузере, наведите на разворот журнала и нажмите кнопку съёмки.")
-            cam_file = st.camera_input(
-                "Наведите камеру на лист бумажного журнала",
-                disabled=read_only,
-                label_visibility="collapsed",
-                key="journal_cam_input",
-            )
+            st.caption("Разрешите камеру в браузере, наведите на разворот журнала при хорошем свете и нажмите съёмку.")
+            cam_kwargs: dict = {
+                "disabled": read_only,
+                "label_visibility": "collapsed",
+                "key": "journal_cam_input",
+            }
+            if "resolution" in inspect.signature(st.camera_input).parameters:
+                cam_kwargs["resolution"] = "1080p"
+            cam_file = st.camera_input("Наведите камеру на лист бумажного журнала", **cam_kwargs)
             if cam_file is not None:
                 st.session_state["image_bytes"] = cam_file.getvalue()
                 st.session_state["image_name"] = cam_file.name or "camera_journal.jpg"
@@ -1030,6 +1033,19 @@ if active_tab == TAB_NAMES[0]:
                 st.session_state["image_bytes"],
                 caption=f"Загруженный лист: {st.session_state.get('image_name', 'Журнал')}",
                 use_container_width=True,
+            )
+            if hasattr(llm, "assess_image_quality"):
+                qual = llm.assess_image_quality(st.session_state["image_bytes"])
+                if qual["warnings"]:
+                    st.warning("Обратите внимание на качество фото:\n- " + "\n- ".join(qual["warnings"]))
+                else:
+                    st.caption(f"Качество фото: {qual['width']}×{qual['height']} px · подходит для распознавания.")
+            st.checkbox(
+                "Автоулучшение чёткости и контраста перед распознаванием",
+                value=True,
+                disabled=read_only,
+                key="enhance_photo_ocr",
+                help="Исправляет поворот фото с телефона, усиливает контраст ручки на бумаге и резкость цифр.",
             )
 
     can_run = ("group_df" in st.session_state) and ("image_bytes" in st.session_state) and not read_only
@@ -1063,7 +1079,7 @@ if active_tab == TAB_NAMES[0]:
         group_df = st.session_state["group_df"]
         try:
             with st.spinner("Распознавание рукописной таблицы и локальная сверка ФИО со списком вуза..."):
-                rec_rows, ocr_source = llm.recognize_journal(
+                rec_call_kwargs = dict(
                     session_id=sid,
                     image_bytes=st.session_state["image_bytes"],
                     filename=st.session_state.get("image_name", "journal.jpg"),
@@ -1071,6 +1087,9 @@ if active_tab == TAB_NAMES[0]:
                     max_score=meta["max_score"],
                     sample_id=st.session_state.get("sample_id"),
                 )
+                if "enhance_image" in inspect.signature(llm.recognize_journal).parameters:
+                    rec_call_kwargs["enhance_image"] = bool(st.session_state.get("enhance_photo_ocr", True))
+                rec_rows, ocr_source = llm.recognize_journal(**rec_call_kwargs)
                 rec_kwargs = dict(
                     group_df=group_df,
                     recognized_rows=rec_rows,

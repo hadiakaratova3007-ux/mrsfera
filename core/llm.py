@@ -2,12 +2,14 @@
 поддержкой многоколоночных журналов (по датам), требований ФЗ-152 и демо-режима."""
 from __future__ import annotations
 
+import io
 import json
 import re
 import time
 import uuid
 from pathlib import Path
 
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps, ImageStat
 import requests
 
 from core import config, db
@@ -257,6 +259,63 @@ def check_rate_limit(session_id: str) -> tuple[int, int]:
     return used, limit
 
 
+def assess_image_quality(image_bytes: bytes) -> dict:
+    """Проверяет разрешение, яркость и резкость фото журнала перед отправкой в OCR."""
+    with Image.open(io.BytesIO(image_bytes)) as raw_im:
+        im = ImageOps.exif_transpose(raw_im).convert("L")
+    w, h = im.size
+    brightness = float(ImageStat.Stat(im).mean[0])
+    edges = im.filter(ImageFilter.FIND_EDGES)
+    sharpness = float(ImageStat.Stat(edges).stddev[0])
+
+    warnings: list[str] = []
+    if max(w, h) < 720 or min(w, h) < 400:
+        warnings.append(
+            f"Низкое разрешение ({w}×{h}) — мелкие цифры могут читаться с ошибками; "
+            "при съёмке с телефона надёжнее «Загрузить фото» и выбрать родную камеру."
+        )
+    if brightness < 75:
+        warnings.append("Фото слишком тёмное — включите свет или вспышку при повторном снимке.")
+    if sharpness < 13:
+        warnings.append("Кадр выглядит размытым — держите телефон ровнее или приблизьте лист.")
+
+    return {
+        "width": w,
+        "height": h,
+        "brightness": round(brightness, 1),
+        "sharpness": round(sharpness, 1),
+        "warnings": warnings,
+    }
+
+
+def preprocess_journal_image(image_bytes: bytes) -> tuple[bytes, str]:
+    """Исправляет поворот EXIF, выравнивает контраст/резкость и масштабирует фото для OCR."""
+    with Image.open(io.BytesIO(image_bytes)) as raw_im:
+        im = ImageOps.exif_transpose(raw_im).convert("RGB")
+    w, h = im.size
+    longest = max(w, h)
+    scale_note = f"{w}×{h}"
+
+    if longest < 1200:
+        ratio = 1400 / max(1, longest)
+        nw, nh = int(round(w * ratio)), int(round(h * ratio))
+        im = im.resize((nw, nh), Image.Resampling.LANCZOS)
+        scale_note = f"{w}×{h}→{nw}×{nh}"
+    elif longest > 2200:
+        ratio = 2000 / longest
+        nw, nh = int(round(w * ratio)), int(round(h * ratio))
+        im = im.resize((nw, nh), Image.Resampling.LANCZOS)
+        scale_note = f"{w}×{h}→{nw}×{nh}"
+
+    im = ImageOps.autocontrast(im, cutoff=1)
+    im = ImageEnhance.Contrast(im).enhance(1.22)
+    im = ImageEnhance.Sharpness(im).enhance(1.45)
+
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=92, optimize=True)
+    return buf.getvalue(), scale_note
+
+
 def _demo_recognize(sample_id: str | None, group_names: list[str], max_score: float) -> list[dict]:
     """Детерминированное распознавание для 3 встроенных тестовых листов (или произвольного фото в демо-режиме)."""
     sample_meta = config.SAMPLES_DIR / f"{sample_id}.json" if sample_id else None
@@ -290,6 +349,7 @@ def recognize_journal(
     group_names: list[str],
     max_score: float,
     sample_id: str | None = None,
+    enhance_image: bool = True,
 ) -> tuple[list[dict], str]:
     """Распознаёт журнал через GigaChat Vision (или демо-режим) с учётом лимита и логированием."""
     check_rate_limit(session_id)
@@ -297,7 +357,11 @@ def recognize_journal(
 
     if config.llm_mode() == "gigachat":
         try:
-            rows = _client.recognize_journal_image(image_bytes, filename, max_score)
+            send_bytes, send_name = image_bytes, filename
+            if enhance_image:
+                send_bytes, _ = preprocess_journal_image(image_bytes)
+                send_name = Path(filename).stem + "_enhanced.jpg"
+            rows = _client.recognize_journal_image(send_bytes, send_name, max_score)
             ms = int((time.perf_counter() - t0) * 1000)
             db.log_llm_call(session_id, "vision", config.GIGACHAT_VISION_MODEL, True, ms, f"rows={len(rows)}")
             return rows, f"GigaChat Vision ({config.GIGACHAT_VISION_MODEL}), {ms} мс"
