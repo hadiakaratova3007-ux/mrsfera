@@ -1219,8 +1219,29 @@ elif active_tab == TAB_NAMES[1]:
                     st.success(f"Ведомость пересчитана по датам {', '.join(selected_reconcile_dates)} (версия v{ver_no}).")
                     st.rerun()
 
+        compact_mode = st.toggle(
+            "Компактный вид таблицы (для телефона)",
+            value=False,
+            key="compact_table_mode",
+            help="Скрывает технические столбцы и оставляет только №, ФИО, оценки по датам, Итог (в режиме модуля) и Статус проверки.",
+        )
+
         active_lesson_count = len(selected_reconcile_dates or date_cols) if date_cols else 1
-        if show_module_eval:
+        if compact_mode:
+            if date_cols:
+                compact_order = (
+                    ["№", "ФИО", *date_cols, "Итоговый балл", "Статус проверки"]
+                    if show_module_eval
+                    else ["№", "ФИО", *date_cols, "Статус проверки"]
+                )
+            else:
+                compact_order = (
+                    ["№", "ФИО", "Балл с фото", "Итоговый балл", "Статус проверки"]
+                    if show_module_eval
+                    else ["№", "ФИО", "Балл с фото", "Статус проверки"]
+                )
+            visible_cols = [c for c in compact_order if c in df.columns]
+        elif show_module_eval:
             visible_cols = None
         elif date_cols:
             base_order = ["№", "ФИО", *date_cols, "Пропуски", "Уверенность OCR", "В списке вуза", "На фото", "Статус проверки", "Комментарий ИИ"]
@@ -1331,12 +1352,17 @@ elif active_tab == TAB_NAMES[1]:
         disabled_cols = [c for c in df.columns if c not in editable_cols]
 
         editor_cfg = {
-            "№": st.column_config.NumberColumn("№", width="small", format="%d", pinned=True),
-            "ФИО": st.column_config.TextColumn("ФИО студента", width="medium", pinned=True),
+            "№": st.column_config.NumberColumn("№", width="small", format="%d", pinned=not compact_mode),
+            "ФИО": st.column_config.TextColumn(
+                "ФИО студента",
+                width="small" if compact_mode else "medium",
+                pinned=True,
+            ),
             "Текущий балл": st.column_config.NumberColumn("Текущий", format="%.1f", min_value=0),
             **{
                 c: st.column_config.TextColumn(
                     c,
+                    width="small" if compact_mode else None,
                     help="Число (балл) или «н» для отметки пропуска",
                 )
                 for c in date_cols
@@ -1349,10 +1375,14 @@ elif active_tab == TAB_NAMES[1]:
                 max_value=1.0,
                 format="%.2f",
             ),
-            "Итоговый балл": st.column_config.NumberColumn("Итог", format="%.0f"),
+            "Итоговый балл": st.column_config.NumberColumn("Итог", width="small" if compact_mode else None, format="%.0f"),
             "Статус зачёта": st.column_config.TextColumn(
                 "Порог модуля",
                 help="Предварительный прогноз по порогу; официальный зачёт выставляет ЭИОС вуза",
+            ),
+            "Статус проверки": st.column_config.TextColumn(
+                "Статус" if compact_mode else "Статус проверки",
+                width="small" if compact_mode else None,
             ),
             "В списке вуза": st.column_config.CheckboxColumn("Деканат", width="small"),
             "На фото": st.column_config.CheckboxColumn("На фото", width="small"),
