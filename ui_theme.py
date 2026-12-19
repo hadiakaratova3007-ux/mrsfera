@@ -370,6 +370,68 @@ div[data-testid="stExpander"] {
 .mr-bar-ok { background: var(--ed-indigo) !important; }
 .mr-bar-warn { background: var(--ed-yellow) !important; }
 .mr-bar-err { background: var(--ed-coral) !important; }
+
+/* Мобильная адаптация (смартфоны до 640px) */
+@media (max-width: 640px) {
+    .block-container {
+        padding: 0.75rem 0.65rem 2.2rem 0.65rem !important;
+    }
+    .ed-hero {
+        padding: 0.95rem 1rem !important;
+        border-radius: 18px !important;
+        gap: 0.6rem !important;
+        margin-bottom: 0.75rem !important;
+    }
+    .ed-hero-title {
+        font-size: 1.42rem !important;
+    }
+    .ed-hero-art {
+        display: none !important;
+    }
+    .ed-stepper-card {
+        padding: 0.85rem 0.95rem !important;
+        border-radius: 18px !important;
+        margin-bottom: 0.85rem !important;
+    }
+    .ed-stepper-list {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        gap: 0.55rem !important;
+        padding-bottom: 0.2rem !important;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x mandatory;
+    }
+    .ed-step-item {
+        flex: 0 0 168px !important;
+        scroll-snap-align: start;
+    }
+    .stTabs [data-baseweb="tab-list"] {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        border-radius: 18px !important;
+        padding: 0.32rem !important;
+        gap: 0.3rem !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    .stTabs [data-baseweb="tab"] {
+        white-space: nowrap !important;
+        flex: 0 0 auto !important;
+        padding: 0.44rem 0.85rem !important;
+        font-size: 0.82rem !important;
+    }
+    .mr-card, .mr-dist-card, .mr-eios-banner, .mr-privacy-banner, .mr-action-bar, .mr-kpi,
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        border-radius: 18px !important;
+    }
+    .mr-card { padding: 0.95rem 1rem !important; }
+    .stButton > button, .stDownloadButton > button {
+        min-height: 44px !important;
+    }
+    input, textarea, select {
+        font-size: 16px !important;
+    }
+}
 </style>
         """,
         unsafe_allow_html=True,
