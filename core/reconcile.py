@@ -348,12 +348,12 @@ def evaluate_row(
         pass_status = "Исключён из ведомости"
     elif not in_journal:
         pass_status = "Нет данных" if base_score == 0 else (
-            "Зачёт" if (final_score or 0) >= pass_threshold else "Незачёт"
+            "Выше порога" if (final_score or 0) >= pass_threshold else "Ниже порога"
         )
     elif date_map and risk_rule == "По каждому занятию (ниже порога по всем датам)":
         # Поурочная проверка: высвечиваем студента, если он ниже порога ПО ВСЕМ датам или пропустил все занятия
         if not scored and absent_dates:
-            pass_status = "Незачёт"
+            pass_status = "Ниже порога"
             reasons.append(f"Пропущены все занятия ({len(absent_dates)} из {len(date_map)})")
         elif not scored:
             pass_status = "Нет данных"
@@ -362,16 +362,16 @@ def evaluate_row(
             details = ", ".join(f"{col} ({v:g})" for col, v in scored)
             reasons.append(f"Ниже порога ({int(pass_threshold)} б.) по всем датам: {details}")
         else:
-            pass_status = "Зачёт"
+            pass_status = "Выше порога"
     else:
         if final_score is None:
             pass_status = "Нет данных"
         elif final_score >= pass_threshold:
-            pass_status = "Зачёт"
+            pass_status = "Выше порога"
         elif final_score >= max(0.0, pass_threshold - 6):
             pass_status = "Зона риска"
         else:
-            pass_status = "Незачёт"
+            pass_status = "Ниже порога"
 
     return {
         "Итоговый балл": final_score,
@@ -595,9 +595,9 @@ def compute_stats(df: pd.DataFrame, pass_threshold: float) -> dict:
     total = len(active)
     scores = pd.to_numeric(active["Итоговый балл"], errors="coerce").dropna()
     avg_score = round(float(scores.mean()), 1) if len(scores) else 0.0
-    passed = int((active["Статус зачёта"] == "Зачёт").sum())
+    passed = int((active["Статус зачёта"] == "Выше порога").sum())
     risk = int((active["Статус зачёта"] == "Зона риска").sum())
-    failed = int((active["Статус зачёта"] == "Незачёт").sum())
+    failed = int((active["Статус зачёта"] == "Ниже порога").sum())
     need_check = int((df["Статус проверки"] == "Проверить").sum())
     mismatches = int((df["Статус проверки"] == "Расхождение").sum())
     pass_rate = round(100.0 * passed / total, 1) if total else 0.0

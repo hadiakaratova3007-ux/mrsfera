@@ -36,14 +36,21 @@ OCR_SYSTEM_PROMPT = (
 
 ANALYTICS_SYSTEM_PROMPT = (
     "Ты — аналитический помощник преподавателя и кафедры по модульно-рейтинговой системе (МРС). "
-    "На вход подаётся обезличенная сводка по группе (конкретные токены Студент_01, Студент_02 и т.д.). "
-    "Сформируй краткую деловую справку на русском языке строго из 3 пунктов: "
-    "1) Краткая сводка по группе (посещаемость, пропуски, общая картина по баллам — 1–2 предложения). "
-    "2) Список студентов, требующих внимания (систематические пропуски или отставание от порога), "
-    "с указанием конкретных баллов и числа пропусков. "
-    "3) Краткая выжимка для куратора/кафедры: на кого обратить внимание и какие пропущенные работы отработать (1–2 пункта). "
-    "НЕ пиши писем или сообщений студентам. Никогда не используй абстрактные заглушки вроде «Студент_XX» или «XX баллов» — "
-    "подставляй только конкретные переданные токены (Студент_01, Студент_02...) и реальные числа из данных."
+    "На вход подаётся обезличенная сводка по группе (токены Студент_01, Студент_02 и т.д.). "
+    "СТРОГИЕ ПРАВИЛА:\n"
+    "1) НИКОГДА не используй слова «Зачёт», «Незачёт» и «заочный» — наш сервис не выставляет официальный зачёт "
+    "(его ставит только ЭИОС вуза). Используй только нейтральные формулировки: «выше порога», «зона риска», "
+    "«ниже порога», «требует отработки».\n"
+    "2) НИКОГДА не склоняй токены студентов (НЕ пиши «Студента_07», «Студенту_07» — пиши строго в исходном виде "
+    "«Студент_01», «Студент_07», например: «у Студент_07» или «передать Студент_07»).\n"
+    "3) Сформируй краткую деловую справку на русском языке строго из 3 пунктов:\n"
+    "1) Общая картина по распознанным строкам (средний балл, сколько выше порога, сколько требуют внимания/отработки, "
+    "а если есть строки, отсутствующие на фото — кратко укажи их количество, опираясь строго на числа из summary).\n"
+    "2) Требуют внимания: перечисли ТОЛЬКО студентов, у которых есть пропуски (Пропуски > 0) или ориентир "
+    "«Зона риска» / «Ниже порога», с указанием точных чисел (Итог, Пропуски, причина — пропуск или баллы ниже порога).\n"
+    "3) Рекомендация куратору: кратко и грамотно перечисли тех же проблемных студентов ОДИН раз (без повторов) "
+    "и какие конкретные пропущенные даты или работы нужно отработать.\n"
+    "НЕ пиши писем студентам и НЕ используй абстрактные заглушки «Студент_XX» / «XX баллов»."
 )
 
 
@@ -416,37 +423,34 @@ def recognize_journal(
 
 
 def _demo_analytics(masked_rows: list[dict], stats: dict, pass_threshold: float, max_score: float) -> str:
-    risk_rows = [r for r in masked_rows if r.get("Статус") == "Зона риска"]
-    fail_rows = [r for r in masked_rows if r.get("Статус") == "Незачёт"]
+    need_rows = [
+        r for r in masked_rows
+        if r.get("Ориентир") in {"Зона риска", "Ниже порога", "Выше порога (есть пропуск)"} or (r.get("Пропуски") or 0) > 0
+    ]
 
     lines = [
-        f"**Общая оценка группы:** средний итоговый балл — **{stats['avg_score']}** из {max_score}, "
-        f"порог зачёта ({pass_threshold} б.) преодолели **{stats['pass_rate']}%** студентов "
-        f"({stats['passed']} из {stats['total']}).",
+        f"1. **Общая картина по группе:** средний итоговый балл по распознанным студентам — "
+        f"**{stats['avg_score']}** из {max_score}, ориентир порога ({pass_threshold} б.) преодолели "
+        f"**{stats['passed']}** из {stats['recognized']} распознанных студентов "
+        f"(строк вне фото / с расхождением: {stats['missing_on_photo']}).",
         "",
     ]
-    if risk_rows:
-        lines.append("**Студенты в зоне риска (до зачёта не хватает 1–6 баллов):**")
-        for r in risk_rows:
-            gap = round(pass_threshold - float(r["Итог"]), 1)
+    if need_rows:
+        lines.append("2. **Требуют внимания (пропуски или отставание от порога):**")
+        for r in need_rows:
             lines.append(
-                f"- **{r['ФИО']}** — {r['Итог']} б. (не хватает **{gap} б.**, пропусков: {r['Пропуски']})"
+                f"- **{r['ФИО']}** — Итог: {r['Итог']} б., пропусков: {r['Пропуски']}, "
+                f"ориентир: {r['Ориентир']}"
             )
         lines.append("")
-        lines.append("**Выжимка для куратора и кафедры:**")
+        tokens = ", ".join(r["ФИО"] for r in need_rows)
         lines.append(
-            "- Назначить консультацию (20–30 мин) и отработку практического задания по пропущенным темам модуля."
+            f"3. **Рекомендация куратору:** уточнить причины пропусков и организовать отработку занятий для: {tokens}."
         )
     else:
-        lines.append("**Зона риска:** студентов на границе порога нет.")
-
-    if fail_rows:
-        tokens = ", ".join(r["ФИО"] for r in fail_rows)
+        lines.append("2. **Требуют внимания:** студентов в зоне риска или с пропусками нет.")
         lines.append("")
-        lines.append(
-            f"**Требуют внимания куратора (пропуски / существенный недобор):** {tokens}. "
-            "Рекомендуется отработка пропущенных практических работ и повторный рубежный контроль."
-        )
+        lines.append("3. **Рекомендация куратору:** группа идёт в плановом темпе, дополнительных мер не требуется.")
     return "\n".join(lines)
 
 
@@ -462,28 +466,65 @@ def generate_analytics(
     check_rate_limit(session_id)
 
     anon = Anonymizer([r["ФИО"] for r in table_rows if r.get("ФИО")])
-    masked_rows = anon.mask_records(
-        [
-            {
-                "ФИО": r["ФИО"],
-                "Итог": r["Итоговый балл"],
-                "Пропуски": r["Пропуски"],
-                "Статус": r["Статус зачёта"],
-                "Флаг": r["Статус проверки"],
-            }
-            for r in table_rows
-            if r.get("Статус проверки") != "Расхождение"
-        ],
-        name_field="ФИО",
-    )
+    system_keys = {
+        "№", "ФИО", "Текущий балл", "Балл с фото", "Пропуски", "Уверенность OCR",
+        "В списке вуза", "На фото", "Итоговый балл", "Статус проверки", "Статус зачёта", "Комментарий ИИ",
+    }
+
+    def _clean_status(raw_status: str, abs_cnt: int) -> str:
+        s = str(raw_status or "").strip()
+        if s == "Зачёт":
+            s = "Выше порога"
+        elif s == "Незачёт":
+            s = "Ниже порога"
+        if s == "Выше порога" and abs_cnt > 0:
+            return "Выше порога (есть пропуск)"
+        return s or "Нет данных"
+
+    photo_rows = [
+        r for r in table_rows
+        if r.get("Статус проверки") != "Расхождение" and bool(r.get("На фото", True))
+    ]
+    missing_count = sum(1 for r in table_rows if r.get("Статус проверки") == "Расхождение")
+
+    raw_records = []
+    for r in photo_rows:
+        abs_cnt = int(r.get("Пропуски") or 0)
+        date_scores = {
+            k: r[k] for k in r.keys()
+            if k not in system_keys and str(r[k] or "").strip() != ""
+        }
+        status_lbl = _clean_status(r.get("Статус зачёта"), abs_cnt)
+        raw_records.append({
+            "ФИО": r["ФИО"],
+            "Итог": r["Итоговый балл"],
+            "Пропуски": abs_cnt,
+            "Баллы_по_датам": date_scores,
+            "Ориентир": status_lbl,
+            "Требует_внимания": bool(abs_cnt > 0 or status_lbl in {"Зона риска", "Ниже порога"}),
+            "Флаг_сверки": r["Статус проверки"],
+        })
+
+    masked_rows = anon.mask_records(raw_records, name_field="ФИО")
+    scores_list = [float(r["Итог"]) for r in raw_records if r.get("Итог") is not None]
+    summary_stats = {
+        "recognized": len(raw_records),
+        "missing_on_photo": missing_count,
+        "avg_score": round(sum(scores_list) / len(scores_list), 1) if scores_list else 0.0,
+        "passed": sum(1 for r in raw_records if str(r["Ориентир"]).startswith("Выше порога")),
+        "risk": sum(1 for r in raw_records if r["Ориентир"] == "Зона риска"),
+        "below": sum(1 for r in raw_records if r["Ориентир"] == "Ниже порога"),
+        "with_absences": sum(1 for r in raw_records if (r["Пропуски"] or 0) > 0),
+        "need_attention": sum(1 for r in raw_records if r["Требует_внимания"]),
+    }
 
     t0 = time.perf_counter()
     if config.llm_mode() == "gigachat":
         try:
             prompt = (
-                f"Модуль: {module_name}. Максимум баллов: {max_score}. Порог зачёта: {pass_threshold}.\n"
-                f"Сводка: {json.dumps(stats, ensure_ascii=False)}\n"
-                f"Обезличенная ведомость: {json.dumps(masked_rows, ensure_ascii=False)}"
+                f"Раздел: {module_name}. Максимум баллов: {max_score}. Ориентировочный порог: {pass_threshold}.\n"
+                f"Точные счётчики (summary): {json.dumps(summary_stats, ensure_ascii=False)}\n"
+                f"Обезличенная ведомость (только распознанные с фото): {json.dumps(masked_rows, ensure_ascii=False)}"
             )
             masked_reply = _client.chat(
                 model=config.GIGACHAT_TEXT_MODEL,
@@ -491,7 +532,7 @@ def generate_analytics(
                     {"role": "system", "content": ANALYTICS_SYSTEM_PROMPT},
                     {"role": "user", "content": prompt},
                 ],
-                temperature=0.3,
+                temperature=0.2,
             )
             ms = int((time.perf_counter() - t0) * 1000)
             db.log_llm_call(session_id, "text", config.GIGACHAT_TEXT_MODEL, True, ms, "analytics")
@@ -499,10 +540,10 @@ def generate_analytics(
         except Exception as exc:
             ms = int((time.perf_counter() - t0) * 1000)
             db.log_llm_call(session_id, "text", config.GIGACHAT_TEXT_MODEL, False, ms, str(exc)[:180])
-            masked_reply = _demo_analytics(masked_rows, stats, pass_threshold, max_score)
+            masked_reply = _demo_analytics(masked_rows, summary_stats, pass_threshold, max_score)
             return anon.unmask_text(masked_reply), anon.mapping_table(), f"Резервная аналитика (ошибка GigaChat: {exc})"
 
-    masked_reply = _demo_analytics(masked_rows, stats, pass_threshold, max_score)
+    masked_reply = _demo_analytics(masked_rows, summary_stats, pass_threshold, max_score)
     ms = int((time.perf_counter() - t0) * 1000)
     db.log_llm_call(session_id, "text", "Demo-LLM (без ключа)", True, ms, "analytics")
     return anon.unmask_text(masked_reply), anon.mapping_table(), "Демо-аналитика (обезличивание ФЗ-152 активно)"

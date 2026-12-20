@@ -645,7 +645,7 @@ def _style_underperformers(
             return [""] * len(row.index)
 
         status = str(row.get(status_col, ""))
-        if status == "Незачёт":
+        if status in {"Ниже порога", "Незачёт"}:
             base_bg = "background-color: rgba(239, 68, 68, 0.18);"
             strong_bg = "background-color: rgba(239, 68, 68, 0.30); font-weight: 700;"
         elif status == "Зона риска":
@@ -1852,7 +1852,7 @@ elif active_tab == TAB_NAMES[3]:
                         <div class="mr-card-title">Excel-ведомость</div>
                         <span class="mr-badge mr-badge-blue">.XLSX</span>
                     </div>
-                    <p class="mr-card-desc">Живые формулы Excel для итогового балла, статуса зачёта и сводной статистики деканата.</p>
+                    <p class="mr-card-desc">Живые формулы Excel для итогового балла, ориентира по порогу и сводной статистики деканата.</p>
                 </div>
                 """,
                 unsafe_allow_html=True,

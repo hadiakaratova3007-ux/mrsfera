@@ -37,10 +37,24 @@ class Anonymizer:
     def unmask_text(self, text: str) -> str:
         if not text:
             return text
-        # Заменяем от длинных токенов к коротким, чтобы Студент_10 не совпал со Студент_1
+        # Заменяем от длинных/старших токенов к коротким, учитывая возможные русские падежи
+        # (например «у Студента_07», «Студенту_07», «Студентом_07», а также пробел вместо «_»).
         out = text
         for token in sorted(self.token_to_name.keys(), key=len, reverse=True):
-            out = re.sub(rf"\b{re.escape(token)}\b", self.token_to_name[token], out)
+            real_name = self.token_to_name[token]
+            m = re.match(r"^Студент_(\d+)$", token)
+            if m:
+                num_str = m.group(1)
+                num_int = int(num_str)
+                num_pat = f"0*{num_int}" if num_int != 0 else re.escape(num_str)
+                pat = (
+                    rf"(?<![А-ЯЁа-яёA-Za-z0-9_])"
+                    rf"Студент(?:а|у|ом|е|ы|ов|ам|ами|ах)?[\s_]+{num_pat}"
+                    rf"(?!\d)"
+                )
+                out = re.sub(pat, real_name, out)
+            else:
+                out = re.sub(rf"\b{re.escape(token)}\b", real_name, out)
         return out
 
     def mapping_table(self) -> list[dict]:

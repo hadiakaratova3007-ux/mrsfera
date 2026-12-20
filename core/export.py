@@ -71,7 +71,7 @@ def export_xlsx(
     ws["A3"].font = Font(name="Arial", size=9, color="475569")
     ws.merge_cells("A3:H3")
 
-    cols = ["№", "ФИО студента", "Текущий балл", "Балл с фото", "Итоговый балл", "Пропуски", "Статус зачёта", "Статус проверки"]
+    cols = ["№", "ФИО студента", "Текущий балл", "Балл с фото", "Итоговый балл", "Пропуски", "Ориентир по порогу", "Статус проверки"]
     start_row = 5
     for c_idx, title in enumerate(cols, start=1):
         cell = ws.cell(row=start_row, column=c_idx, value=title)
@@ -96,7 +96,7 @@ def export_xlsx(
             total_formula = f"=ROUNDUP(C{row_num}+D{row_num},0)"
         else:
             total_formula = f"=ROUND(C{row_num}+D{row_num},0)"
-        status_formula = f'=IF(E{row_num}>={pass_thr},"Зачёт",IF(E{row_num}>={max(0, pass_thr - 6)},"Зона риска","Незачёт"))'
+        status_formula = f'=IF(E{row_num}>={pass_thr},"Выше порога",IF(E{row_num}>={max(0, pass_thr - 6)},"Зона риска","Ниже порога"))'
 
         vals = [
             i + 1,
@@ -129,8 +129,8 @@ def export_xlsx(
     c_avg.number_format = "0.0"
     c_avg.fill = sub_fill
 
-    ws.cell(row=summary_row + 1, column=2, value="Прошли порог зачёта:").font = Font(name="Arial", size=10, bold=True)
-    c_cnt = ws.cell(row=summary_row + 1, column=5, value=f'=COUNTIF(G{start_row + 1}:G{last_data_row},"Зачёт")')
+    ws.cell(row=summary_row + 1, column=2, value="Выше порога модуля:").font = Font(name="Arial", size=10, bold=True)
+    c_cnt = ws.cell(row=summary_row + 1, column=5, value=f'=COUNTIF(G{start_row + 1}:G{last_data_row},"Выше порога")')
     c_cnt.font = Font(name="Arial", size=10, bold=True)
     c_cnt.fill = sub_fill
 
@@ -144,7 +144,7 @@ def export_xlsx(
 
 
 def export_csv(df: pd.DataFrame) -> bytes:
-    cols = ["№", "ФИО", "Текущий балл", "Балл с фото", "Итоговый балл", "Пропуски", "Статус зачёта", "Статус проверки"]
+    cols = ["№", "ФИО", "Текущий балл", "Балл с фото", "Итоговый балл", "Пропуски", "Порог модуля", "Статус проверки"]
     active = df[df["В списке вуза"] == True][cols]  # noqa: E712
     return active.to_csv(index=False, sep=";").encode("utf-8-sig")
 
