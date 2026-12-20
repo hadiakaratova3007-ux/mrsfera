@@ -1752,47 +1752,38 @@ elif active_tab == TAB_NAMES[3]:
                 st.success(f"{resp['message']} · записей: {resp['synced_count']} · {resp['synced_at']}")
 
             # Фильтр отображения электронного журнала ЭИОС (по текущей группе и датам)
-            f_c1, f_c2 = st.columns([1.2, 2.0], vertical_alignment="bottom")
-            with f_c1:
-                scope_choice = st.radio(
-                    "Показать в журнале ЭИОС",
-                    options=[f"Только группа {meta['group']}", "Все группы"],
-                    horizontal=True,
-                    key="eios_scope_radio",
-                )
-            filter_group = meta["group"] if scope_choice.startswith("Только группа") else None
+            filter_group = meta["group"]
             _, avail_eios_dates = univ_api.list_gradebook(group=filter_group)
 
             chosen_view_dates: list[str] | None = None
-            with f_c2:
-                if avail_eios_dates:
-                    view_parsed = [_parse_col_date(c) for c in avail_eios_dates]
-                    min_ed, max_ed = min(view_parsed), max(view_parsed)
-                    scope_key = filter_group or "all"
-                    view_ms_key = f"eios_view_dates_{scope_key}"
-                    view_sig_key = f"_eios_view_cal_sig_{scope_key}"
-                    vc_cal, vc_ms = st.columns([1.05, 1.55], vertical_alignment="bottom")
-                    with vc_cal:
-                        picked_view_range = st.date_input(
-                            "Период в журнале ЭИОС (календарь)",
-                            value=(min_ed, max_ed),
-                            format="DD.MM.YYYY",
-                            key=f"eios_view_cal_{scope_key}_{'_'.join(avail_eios_dates)}",
-                        )
-                    view_sig = (tuple(avail_eios_dates), picked_view_range)
-                    cur_view_ms = st.session_state.get(view_ms_key)
-                    if not isinstance(cur_view_ms, list) or any(x not in avail_eios_dates for x in cur_view_ms):
-                        st.session_state[view_ms_key] = list(avail_eios_dates)
-                        st.session_state[view_sig_key] = view_sig
-                    elif st.session_state.get(view_sig_key) != view_sig:
-                        st.session_state[view_sig_key] = view_sig
-                        st.session_state[view_ms_key] = _filter_date_cols_by_calendar(avail_eios_dates, picked_view_range)
-                    with vc_ms:
-                        chosen_view_dates = st.multiselect(
-                            "Фильтр дат в электронном журнале ЭИОС",
-                            options=avail_eios_dates,
-                            key=view_ms_key,
-                        )
+            if avail_eios_dates:
+                view_parsed = [_parse_col_date(c) for c in avail_eios_dates]
+                min_ed, max_ed = min(view_parsed), max(view_parsed)
+                scope_key = filter_group or "all"
+                view_ms_key = f"eios_view_dates_{scope_key}"
+                view_sig_key = f"_eios_view_cal_sig_{scope_key}"
+                vc_cal, vc_ms = st.columns([1.05, 1.95], vertical_alignment="bottom")
+                with vc_cal:
+                    picked_view_range = st.date_input(
+                        "Период в журнале ЭИОС (календарь)",
+                        value=(min_ed, max_ed),
+                        format="DD.MM.YYYY",
+                        key=f"eios_view_cal_{scope_key}_{'_'.join(avail_eios_dates)}",
+                    )
+                view_sig = (tuple(avail_eios_dates), picked_view_range)
+                cur_view_ms = st.session_state.get(view_ms_key)
+                if not isinstance(cur_view_ms, list) or any(x not in avail_eios_dates for x in cur_view_ms):
+                    st.session_state[view_ms_key] = list(avail_eios_dates)
+                    st.session_state[view_sig_key] = view_sig
+                elif st.session_state.get(view_sig_key) != view_sig:
+                    st.session_state[view_sig_key] = view_sig
+                    st.session_state[view_ms_key] = _filter_date_cols_by_calendar(avail_eios_dates, picked_view_range)
+                with vc_ms:
+                    chosen_view_dates = st.multiselect(
+                        "Фильтр дат в электронном журнале ЭИОС",
+                        options=avail_eios_dates,
+                        key=view_ms_key,
+                    )
 
             gb_df, _ = univ_api.list_gradebook(group=filter_group, selected_dates=chosen_view_dates)
             if gb_df.empty:
