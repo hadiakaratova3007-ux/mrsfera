@@ -995,43 +995,22 @@ if active_tab == TAB_NAMES[0]:
             f'<div class="mr-card-title">2. Фото или скан бумажного журнала</div>'
             f"{img_badge}"
             f"</div>"
-            f'<p class="mr-card-desc">Загрузите фото (JPG/PNG) или снимите прямо на сайте. Поддерживаются один столбец и несколько дат с «н».</p>'
+            f'<p class="mr-card-desc">На телефоне нажмите Upload → Снять фото (откроется основная задняя камера), на ПК — выберите файл (JPG/PNG).</p>'
             f"</div>",
             unsafe_allow_html=True,
         )
-        photo_src_mode = st.radio(
-            "Способ получения фото",
-            options=["Загрузить фото", "Снять камерой"],
-            horizontal=True,
+        img_file = st.file_uploader(
+            "Загрузить фото журнала",
+            type=["jpg", "jpeg", "png"],
             disabled=read_only,
             label_visibility="collapsed",
-            key="photo_src_mode",
         )
-        if photo_src_mode == "Загрузить фото":
-            st.caption("На телефоне через «Загрузить» можно сразу выбрать родную камеру — это даёт максимальную чёткость.")
-            img_file = st.file_uploader(
-                "Загрузить фото журнала",
-                type=["jpg", "jpeg", "png"],
-                disabled=read_only,
-                label_visibility="collapsed",
-            )
-            if img_file is not None:
+        if img_file is not None:
+            img_sig = (img_file.name, img_file.size)
+            if st.session_state.get("_uploaded_img_sig") != img_sig:
+                st.session_state["_uploaded_img_sig"] = img_sig
                 st.session_state["image_bytes"] = img_file.getvalue()
                 st.session_state["image_name"] = img_file.name
-                st.session_state["sample_id"] = None
-        else:
-            st.caption("Разрешите камеру в браузере, наведите на разворот журнала при хорошем свете и нажмите съёмку.")
-            cam_kwargs: dict = {
-                "disabled": read_only,
-                "label_visibility": "collapsed",
-                "key": "journal_cam_input",
-            }
-            if "resolution" in inspect.signature(st.camera_input).parameters:
-                cam_kwargs["resolution"] = "1080p"
-            cam_file = st.camera_input("Наведите камеру на лист бумажного журнала", **cam_kwargs)
-            if cam_file is not None:
-                st.session_state["image_bytes"] = cam_file.getvalue()
-                st.session_state["image_name"] = cam_file.name or "camera_journal.jpg"
                 st.session_state["sample_id"] = None
 
         if "image_bytes" in st.session_state:
@@ -1046,13 +1025,26 @@ if active_tab == TAB_NAMES[0]:
                     st.warning("Обратите внимание на качество фото:\n- " + "\n- ".join(qual["warnings"]))
                 else:
                     st.caption(f"Качество фото: {qual['width']}×{qual['height']} px · подходит для распознавания.")
-            st.checkbox(
-                "Автоулучшение чёткости и контраста перед распознаванием",
-                value=True,
-                disabled=read_only,
-                key="enhance_photo_ocr",
-                help="Исправляет поворот фото с телефона, усиливает контраст ручки на бумаге и резкость цифр.",
-            )
+            ph_c1, ph_c2 = st.columns([1.8, 1.0], vertical_alignment="center")
+            with ph_c1:
+                st.checkbox(
+                    "Автоулучшение чёткости и контраста перед распознаванием",
+                    value=True,
+                    disabled=read_only,
+                    key="enhance_photo_ocr",
+                    help="Исправляет поворот фото с телефона, усиливает контраст ручки на бумаге и резкость цифр.",
+                )
+            with ph_c2:
+                if not read_only and st.button("Повернуть на 90°", use_container_width=True, key="btn_rotate_photo"):
+                    import io
+                    from PIL import Image, ImageOps
+
+                    with Image.open(io.BytesIO(st.session_state["image_bytes"])) as raw_im:
+                        rot_im = ImageOps.exif_transpose(raw_im).convert("RGB").rotate(-90, expand=True)
+                    buf = io.BytesIO()
+                    rot_im.save(buf, format="JPEG", quality=92, optimize=True)
+                    st.session_state["image_bytes"] = buf.getvalue()
+                    st.rerun()
 
     can_run = ("group_df" in st.session_state) and ("image_bytes" in st.session_state) and not read_only
     readiness_hint = (
