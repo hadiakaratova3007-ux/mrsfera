@@ -9,7 +9,7 @@ import time
 import uuid
 from pathlib import Path
 
-from PIL import Image, ImageEnhance, ImageFilter, ImageOps, ImageStat
+from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps, ImageStat
 import requests
 
 from core import config, db
@@ -275,13 +275,33 @@ def normalize_image_orientation(image_bytes: bytes) -> bytes:
 
 
 def assess_image_quality(image_bytes: bytes) -> dict:
-    """Проверяет разрешение, яркость и резкость фото журнала перед отправкой в OCR."""
+    """Проверяет разрешение, яркость и резкость штрихов текста перед отправкой в OCR."""
     with Image.open(io.BytesIO(image_bytes)) as raw_im:
         im = ImageOps.exif_transpose(raw_im).convert("L")
     w, h = im.size
     brightness = float(ImageStat.Stat(im).mean[0])
-    edges = im.filter(ImageFilter.FIND_EDGES)
-    sharpness = float(ImageStat.Stat(edges).stddev[0])
+
+    # Приводим копию к единому масштабу 900 px и оцениваем высокочастотную резкость
+    # по 4 самым контрастным зонам (где текст), чтобы гладкий фон стола не занижал оценку.
+    longest = max(w, h)
+    if longest > 900:
+        scale = 900.0 / longest
+        norm_im = im.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.Resampling.BILINEAR)
+    else:
+        norm_im = im
+    rw, rh = norm_im.size
+    diff = ImageChops.difference(norm_im, norm_im.filter(ImageFilter.GaussianBlur(1.5)))
+    tiles = sorted(
+        (
+            ImageStat.Stat(
+                diff.crop((c * rw // 4, r * rh // 4, (c + 1) * rw // 4, (r + 1) * rh // 4))
+            ).stddev[0]
+            for r in range(4)
+            for c in range(4)
+        ),
+        reverse=True,
+    )
+    sharpness = float(sum(tiles[:4]) / max(1, min(4, len(tiles))))
 
     warnings: list[str] = []
     if max(w, h) < 720 or min(w, h) < 400:
@@ -289,16 +309,16 @@ def assess_image_quality(image_bytes: bytes) -> dict:
             f"Низкое разрешение ({w}×{h}) — мелкие цифры могут читаться с ошибками; "
             "при съёмке с телефона надёжнее «Загрузить фото» и выбрать родную камеру."
         )
-    if brightness < 75:
+    if brightness < 65:
         warnings.append("Фото слишком тёмное — включите свет или вспышку при повторном снимке.")
-    if sharpness < 13:
-        warnings.append("Кадр выглядит размытым — держите телефон ровнее или приблизьте лист.")
+    if sharpness < 2.5:
+        warnings.append("Кадр выглядит сильно размытым — приблизьте лист или сделайте снимок ровнее.")
 
     return {
         "width": w,
         "height": h,
         "brightness": round(brightness, 1),
-        "sharpness": round(sharpness, 1),
+        "sharpness": round(sharpness, 2),
         "warnings": warnings,
     }
 
@@ -324,7 +344,7 @@ def preprocess_journal_image(image_bytes: bytes) -> tuple[bytes, str]:
 
     im = ImageOps.autocontrast(im, cutoff=1)
     im = ImageEnhance.Contrast(im).enhance(1.22)
-    im = ImageEnhance.Sharpness(im).enhance(1.45)
+    im = im.filter(ImageFilter.UnsharpMask(radius=1.5, percent=135, threshold=3))
 
     buf = io.BytesIO()
     im.save(buf, format="JPEG", quality=92, optimize=True)
