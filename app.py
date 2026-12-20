@@ -1247,12 +1247,61 @@ elif active_tab == TAB_NAMES[1]:
                     st.success(f"Ведомость пересчитана по датам {', '.join(selected_reconcile_dates)} (версия v{ver_no}).")
                     st.rerun()
 
-        compact_mode = st.toggle(
-            "Компактный вид таблицы (для телефона)",
-            value=False,
-            key="compact_table_mode",
-            help="Скрывает технические столбцы и оставляет только №, ФИО, оценки по датам, Итог (в режиме модуля) и Статус проверки.",
-        )
+        tb_c1, tb_c2 = st.columns([2.2, 1.05], vertical_alignment="center")
+        with tb_c1:
+            compact_mode = st.toggle(
+                "Компактный вид таблицы (для телефона)",
+                value=False,
+                key="compact_table_mode",
+                help="Скрывает технические столбцы и оставляет только №, ФИО, оценки по датам, Итог (в режиме модуля) и Статус проверки.",
+            )
+        with tb_c2:
+            if not read_only and len(df) > 0:
+                with st.popover("Удалить / очистить студента", use_container_width=True):
+                    st.caption("Если модель перепутала фамилию или добавила лишнего человека:")
+                    row_indices = list(df.index)
+                    picked_idx = st.selectbox(
+                        "Выберите строку",
+                        options=row_indices,
+                        format_func=lambda ix: f"{df.at[ix, '№']}. {df.at[ix, 'ФИО']} · {df.at[ix, 'Статус проверки']}",
+                        key="select_remove_student_idx",
+                    )
+                    picked_fio = str(df.at[picked_idx, "ФИО"])
+                    rm_b1, rm_b2 = st.columns(2)
+                    with rm_b1:
+                        if st.button("Снять баллы с фото", use_container_width=True, key="btn_clear_student_ocr"):
+                            cleared_df = df.copy()
+                            for dcol in date_cols:
+                                cleared_df.at[picked_idx, dcol] = ""
+                            cleared_df.at[picked_idx, "Балл с фото"] = None
+                            cleared_df.at[picked_idx, "Пропуски"] = 0
+                            cleared_df.at[picked_idx, "Уверенность OCR"] = 0.0
+                            cleared_df.at[picked_idx, "На фото"] = False
+                            active_for_save = selected_reconcile_dates or date_cols
+                            recalc = _recalculate_safe(
+                                cleared_df,
+                                meta=meta,
+                                cur_multi=cur_multi,
+                                cur_risk=cur_risk,
+                                active_date_cols=active_for_save,
+                            )
+                            st.session_state["table_df"] = recalc
+                            ver_no = _save_snapshot(sid, "edit", f"Сняты баллы с фото: {picked_fio}")
+                            st.session_state["_flash_success"] = (
+                                f"Баллы с фото для «{picked_fio}» очищены (версия v{ver_no})."
+                            )
+                            st.rerun()
+                    with rm_b2:
+                        if st.button("Удалить из таблицы", type="primary", use_container_width=True, key="btn_drop_student_row"):
+                            trimmed_df = df.drop(index=picked_idx).reset_index(drop=True)
+                            if "№" in trimmed_df.columns:
+                                trimmed_df["№"] = range(1, len(trimmed_df) + 1)
+                            st.session_state["table_df"] = trimmed_df
+                            ver_no = _save_snapshot(sid, "edit", f"Удалён студент: {picked_fio}")
+                            st.session_state["_flash_success"] = (
+                                f"Строка «{picked_fio}» удалена из ведомости (версия v{ver_no})."
+                            )
+                            st.rerun()
 
         active_lesson_count = len(selected_reconcile_dates or date_cols) if date_cols else 1
         if compact_mode:
