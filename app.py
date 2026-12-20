@@ -861,7 +861,11 @@ if active_tab == TAB_NAMES[0]:
                     sid_name = s["id"]
                     grp_path = config.SAMPLES_DIR / f"{sid_name}_group.xlsx"
                     img_path = config.SAMPLES_DIR / f"{sid_name}.jpg"
-                    group_df, parse_desc = parsing.parse_group_list(grp_path.name, grp_path.read_bytes())
+                    try:
+                        group_df, _, _ = univ_api.fetch_group_api(sid_name, connector=univ_api.EIOS_CONNECTORS[0])
+                        parse_desc = f"Демо-комплект · {univ_api.EIOS_CONNECTORS[0]}"
+                    except Exception:
+                        group_df, parse_desc = parsing.parse_group_list(grp_path.name, grp_path.read_bytes())
                     st.session_state["group_df"] = group_df
                     st.session_state["group_parse_desc"] = parse_desc
                     st.session_state["image_bytes"] = img_path.read_bytes()
