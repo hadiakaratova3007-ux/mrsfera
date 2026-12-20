@@ -1465,6 +1465,7 @@ elif active_tab == TAB_NAMES[1]:
             "На фото": st.column_config.CheckboxColumn("На фото", width="small"),
         }
 
+        editor_height = min(640, 44 + max(1, len(df)) * 36)
         edited_df = st.data_editor(
             _style_underperformers(
                 df,
@@ -1473,6 +1474,7 @@ elif active_tab == TAB_NAMES[1]:
                 lesson_count=active_lesson_count,
             ),
             use_container_width=True,
+            height=editor_height,
             hide_index=True,
             disabled=df.columns.tolist() if read_only else disabled_cols,
             column_order=visible_cols,

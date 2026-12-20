@@ -406,6 +406,37 @@ div[data-testid="stExpander"] {
 .mr-bar-warn { background: var(--ed-yellow) !important; }
 .mr-bar-err { background: var(--ed-coral) !important; }
 
+/* Постоянно видимые горизонтальный и вертикальный ползунки в таблицах Streamlit */
+[data-testid="stDataEditor"] .dvn-scroller::-webkit-scrollbar,
+.stDataFrame .dvn-scroller::-webkit-scrollbar,
+[data-testid="stDataEditor"] *::-webkit-scrollbar,
+.stDataFrame *::-webkit-scrollbar {
+    width: 10px !important;
+    height: 11px !important;
+    display: block !important;
+}
+[data-testid="stDataEditor"] .dvn-scroller::-webkit-scrollbar-track,
+.stDataFrame .dvn-scroller::-webkit-scrollbar-track,
+[data-testid="stDataEditor"] *::-webkit-scrollbar-track,
+.stDataFrame *::-webkit-scrollbar-track {
+    background: #EEF1F8 !important;
+    border-radius: 999px !important;
+}
+[data-testid="stDataEditor"] .dvn-scroller::-webkit-scrollbar-thumb,
+.stDataFrame .dvn-scroller::-webkit-scrollbar-thumb,
+[data-testid="stDataEditor"] *::-webkit-scrollbar-thumb,
+.stDataFrame *::-webkit-scrollbar-thumb {
+    background: #9AA3BC !important;
+    border-radius: 999px !important;
+    border: 2px solid #EEF1F8 !important;
+}
+[data-testid="stDataEditor"] .dvn-scroller::-webkit-scrollbar-thumb:hover,
+.stDataFrame .dvn-scroller::-webkit-scrollbar-thumb:hover,
+[data-testid="stDataEditor"] *::-webkit-scrollbar-thumb:hover,
+.stDataFrame *::-webkit-scrollbar-thumb:hover {
+    background: #677294 !important;
+}
+
 /* Мобильная адаптация (смартфоны до 640px) */
 @media (max-width: 640px) {
     .block-container {
