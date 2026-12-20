@@ -132,7 +132,14 @@ def _initials_similarity(fa: str, ma: str, fb: str, mb: str) -> float | None:
     return 0.0
 
 
-def _similarity(a: str, b: str) -> float:
+def _parse_row_no(val: object) -> int | None:
+    if val is None or (isinstance(val, float) and math.isnan(val)):
+        return None
+    m = re.search(r"\d+", str(val))
+    return int(m.group(0)) if m else None
+
+
+def _similarity(a: str, b: str, *, same_row: bool = False) -> float:
     na, nb = _norm_name(a), _norm_name(b)
     if not na or not nb:
         return 0.0
@@ -150,9 +157,16 @@ def _similarity(a: str, b: str) -> float:
 
     init_sim = _initials_similarity(fa, ma, fb, mb)
     if init_sim is None:
-        return round(surname_sim, 4)
+        base = surname_sim
+    else:
+        base = 0.68 * surname_sim + 0.32 * init_sim
 
-    return round(0.68 * surname_sim + 0.32 * init_sim, 4)
+    # Мягкая подсказка по номеру строки №: помогает вытянуть пограничное искажение букв
+    # на той же позиции, но никогда не склеивает разные фамилии (порог surname_sim >= 0.62).
+    if same_row and surname_sim >= 0.62 and (not fa or not fb or fa[0] == fb[0] or surname_sim >= 0.72):
+        base = min(0.95, base + 0.08)
+
+    return round(base, 4)
 
 
 def normalize_date_label(label: str, default_year: int | None = None) -> str:
@@ -399,8 +413,11 @@ def reconcile(
     candidates: list[tuple[float, int, int]] = []
     for i, ref in enumerate(ref_list):
         ref_name = str(ref["ФИО"]).strip()
+        ref_no = _parse_row_no(ref.get("№")) or (i + 1)
         for j, rec in enumerate(recognized_rows):
-            sim = _similarity(ref_name, rec.get("fio", ""))
+            rec_no = _parse_row_no(rec.get("row_no"))
+            same_row = rec_no is not None and rec_no == ref_no
+            sim = _similarity(ref_name, rec.get("fio", ""), same_row=same_row)
             if sim >= 0.72:
                 candidates.append((sim, i, j))
     candidates.sort(key=lambda item: item[0], reverse=True)
