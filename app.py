@@ -1009,7 +1009,10 @@ if active_tab == TAB_NAMES[0]:
             img_sig = (img_file.name, img_file.size)
             if st.session_state.get("_uploaded_img_sig") != img_sig:
                 st.session_state["_uploaded_img_sig"] = img_sig
-                st.session_state["image_bytes"] = img_file.getvalue()
+                raw_bytes = img_file.getvalue()
+                if hasattr(llm, "normalize_image_orientation"):
+                    raw_bytes = llm.normalize_image_orientation(raw_bytes)
+                st.session_state["image_bytes"] = raw_bytes
                 st.session_state["image_name"] = img_file.name
                 st.session_state["sample_id"] = None
 

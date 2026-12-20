@@ -259,6 +259,21 @@ def check_rate_limit(session_id: str) -> tuple[int, int]:
     return used, limit
 
 
+def normalize_image_orientation(image_bytes: bytes) -> bytes:
+    """Выравнивает фото по EXIF-метке телефона сразу при загрузке, чтобы оно не отображалось боком."""
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as raw_im:
+            orient = raw_im.getexif().get(0x0112, 1)
+            if orient in (None, 1):
+                return image_bytes
+            fixed = ImageOps.exif_transpose(raw_im).convert("RGB")
+        buf = io.BytesIO()
+        fixed.save(buf, format="JPEG", quality=95, optimize=True)
+        return buf.getvalue()
+    except Exception:
+        return image_bytes
+
+
 def assess_image_quality(image_bytes: bytes) -> dict:
     """Проверяет разрешение, яркость и резкость фото журнала перед отправкой в OCR."""
     with Image.open(io.BytesIO(image_bytes)) as raw_im:
