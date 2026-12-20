@@ -1432,8 +1432,8 @@ elif active_tab == TAB_NAMES[1]:
             "№": st.column_config.NumberColumn("№", width="small", format="%d", pinned=not compact_mode),
             "ФИО": st.column_config.TextColumn(
                 "ФИО студента",
-                width="small" if compact_mode else "medium",
-                pinned=True,
+                width="medium",
+                pinned=not compact_mode,
             ),
             "Текущий балл": st.column_config.NumberColumn("Текущий", format="%.1f", min_value=0),
             **{
