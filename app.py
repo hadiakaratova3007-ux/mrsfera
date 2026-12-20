@@ -1025,26 +1025,13 @@ if active_tab == TAB_NAMES[0]:
                     st.warning("Обратите внимание на качество фото:\n- " + "\n- ".join(qual["warnings"]))
                 else:
                     st.caption(f"Качество фото: {qual['width']}×{qual['height']} px · подходит для распознавания.")
-            ph_c1, ph_c2 = st.columns([1.8, 1.0], vertical_alignment="center")
-            with ph_c1:
-                st.checkbox(
-                    "Автоулучшение чёткости и контраста перед распознаванием",
-                    value=True,
-                    disabled=read_only,
-                    key="enhance_photo_ocr",
-                    help="Исправляет поворот фото с телефона, усиливает контраст ручки на бумаге и резкость цифр.",
-                )
-            with ph_c2:
-                if not read_only and st.button("Повернуть на 90°", use_container_width=True, key="btn_rotate_photo"):
-                    import io
-                    from PIL import Image, ImageOps
-
-                    with Image.open(io.BytesIO(st.session_state["image_bytes"])) as raw_im:
-                        rot_im = ImageOps.exif_transpose(raw_im).convert("RGB").rotate(-90, expand=True)
-                    buf = io.BytesIO()
-                    rot_im.save(buf, format="JPEG", quality=92, optimize=True)
-                    st.session_state["image_bytes"] = buf.getvalue()
-                    st.rerun()
+            st.checkbox(
+                "Автоулучшение чёткости и контраста перед распознаванием",
+                value=True,
+                disabled=read_only,
+                key="enhance_photo_ocr",
+                help="Усиливает контраст ручки на бумаге и резкость цифр с сохранением исходной ориентации снимка.",
+            )
 
     can_run = ("group_df" in st.session_state) and ("image_bytes" in st.session_state) and not read_only
     readiness_hint = (
