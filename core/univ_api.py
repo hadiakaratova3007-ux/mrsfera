@@ -32,6 +32,59 @@ _SYSTEM_COLS = {
 }
 
 
+_DEMO_SEED_ROWS = [
+    ("Алиев Магомед Исаевич", {"25.11.2026": "18", "28.11.2026": "22"}, 20.0, 0, "В процессе"),
+    ("Барахоева Амина Руслановна", {"25.11.2026": "20", "28.11.2026": "24"}, 22.0, 0, "В процессе"),
+    ("Гагиев Тимур Мусаевич", {"25.11.2026": "25", "28.11.2026": "27"}, 26.0, 0, "В процессе"),
+    ("Дзортова Лейла Хасановна", {"25.11.2026": "22", "28.11.2026": "24"}, 23.0, 0, "В процессе"),
+    ("Евлоев Адам Султанович", {"25.11.2026": "28", "28.11.2026": "26"}, 27.0, 0, "В процессе"),
+    ("Кодзоева Залина Башировна", {"25.11.2026": "24", "28.11.2026": "н"}, 12.0, 1, "В процессе"),
+    ("Мальсагов Ибрагим Алиевич", {"25.11.2026": "н", "28.11.2026": "10"}, 5.0, 1, "Незачёт"),
+    ("Оздоева Мадина Магомедовна", {"25.11.2026": "26", "28.11.2026": "28"}, 27.0, 0, "В процессе"),
+    ("Плиев Хасан Исраилович", {"25.11.2026": "15", "28.11.2026": "н"}, 8.0, 1, "Незачёт"),
+    ("Хамхоева Фатима Юсуповна", {"25.11.2026": "20", "28.11.2026": "22"}, 21.0, 0, "В процессе"),
+]
+
+
+def seed_demo_gradebook(force: bool = False) -> bool:
+    """Заполняет песочницу ЭИОС прошлыми занятиями (25.11 и 28.11) для наглядной демонстрации сохранения истории."""
+    with db.conn() as c:
+        existing_cnt = c.execute("SELECT COUNT(*) FROM univ_gradebook").fetchone()[0]
+        if existing_cnt > 0 and not force:
+            return False
+        if force:
+            c.execute("DELETE FROM univ_gradebook")
+            c.execute("DELETE FROM univ_requests")
+        ts = "2026-11-28T16:40:00"
+        for student, dmap, sc, abs_cnt, status in _DEMO_SEED_ROWS:
+            c.execute(
+                """
+                INSERT INTO univ_gradebook(
+                    discipline, grp, module, student, score, absences, status, source, synced_at, dates_json
+                )
+                VALUES (?,?,?,?,?,?,?,'api',?,?)
+                ON CONFLICT(discipline, grp, module, student) DO UPDATE SET
+                    score=excluded.score,
+                    absences=excluded.absences,
+                    status=excluded.status,
+                    synced_at=excluded.synced_at,
+                    dates_json=excluded.dates_json
+                """,
+                (
+                    "Математический анализ",
+                    "ПИ-21",
+                    "Модуль 1",
+                    student,
+                    sc,
+                    abs_cnt,
+                    status,
+                    ts,
+                    json.dumps(dmap, ensure_ascii=False),
+                ),
+            )
+    return True
+
+
 def list_eios_groups() -> list[dict[str, Any]]:
     """Возвращает каталог учебных групп, доступных в песочнице ЭИОС."""
     cat_path = config.SAMPLES_DIR / "catalog.json"
@@ -267,7 +320,8 @@ def list_gradebook(group: str | None = None, selected_dates: list[str] | None = 
                 pass
         parsed_dates_list.append(dmap)
 
-    visible_dates = [d for d in selected_dates if d in all_dates] if selected_dates is not None else all_dates
+    all_dates.sort(key=lambda s: tuple(reversed(s.split("."))) if len(s.split(".")) == 3 else (s,))
+    visible_dates = [d for d in selected_dates if d in all_dates] if selected_dates is not None else list(all_dates)
 
     out_rows = []
     for r, dmap in zip(raw_rows, parsed_dates_list):

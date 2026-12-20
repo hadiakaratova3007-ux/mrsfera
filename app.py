@@ -661,6 +661,8 @@ def _style_underperformers(
 _inject_design_system()
 ui_theme.apply_edtech_theme()
 sid = _init_session()
+if not st.session_state.get("eios_cleared") and hasattr(univ_api, "seed_demo_gradebook"):
+    univ_api.seed_demo_gradebook(force=False)
 _restore_latest_version(sid)
 read_only = bool(st.session_state.get("read_only_share", False))
 catalog = _load_catalog()
@@ -1656,7 +1658,7 @@ elif active_tab == TAB_NAMES[3]:
                 single_push_label = picked_push_date.strftime("%d.%m.%Y")
 
             can_push = (not read_only) and (bool(selected_push_dates) if date_cols else True)
-            btn_c1, btn_c2 = st.columns([2.4, 0.8], vertical_alignment="center")
+            btn_c1, btn_c2, btn_c3 = st.columns([2.1, 0.85, 0.75], vertical_alignment="center")
             with btn_c1:
                 push_label = (
                     f"Перенести оценки в ЭИОС ({', '.join(selected_push_dates)})"
@@ -1674,13 +1676,30 @@ elif active_tab == TAB_NAMES[3]:
                     use_container_width=True,
                 )
             with btn_c2:
+                reseed_clicked = (
+                    st.button(
+                        "Прошлые (демо)",
+                        use_container_width=True,
+                        help="Восстановить в ЭИОС исходные прошлые занятия (25.11 и 28.11) для повторного показа.",
+                    )
+                    if not read_only
+                    else False
+                )
+            with btn_c3:
                 clear_clicked = (
-                    st.button("Очистить демо-журнал", use_container_width=True, help="Очистить записи демонстрационного журнала")
+                    st.button("Очистить", use_container_width=True, help="Очистить записи демонстрационного журнала")
                     if not read_only
                     else False
                 )
 
+            if reseed_clicked:
+                st.session_state.pop("eios_cleared", None)
+                univ_api.seed_demo_gradebook(force=True)
+                st.info("В ЭИОС восстановлены прошлые занятия (25.11.2026 и 28.11.2026).")
+                st.rerun()
+
             if clear_clicked:
+                st.session_state["eios_cleared"] = True
                 univ_api.clear_demo_gradebook()
                 st.info("Демо-журнал ЭИОС очищен.")
                 st.rerun()
