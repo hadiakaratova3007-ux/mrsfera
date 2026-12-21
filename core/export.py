@@ -144,8 +144,9 @@ def export_xlsx(
 
 
 def export_csv(df: pd.DataFrame) -> bytes:
-    cols = ["№", "ФИО", "Текущий балл", "Балл с фото", "Итоговый балл", "Пропуски", "Порог модуля", "Статус проверки"]
-    active = df[df["В списке вуза"] == True][cols]  # noqa: E712
+    cols = ["№", "ФИО", "Текущий балл", "Балл с фото", "Итоговый балл", "Пропуски", "Статус зачёта", "Статус проверки"]
+    avail = [c for c in cols if c in df.columns]
+    active = df[df["В списке вуза"] == True][avail].rename(columns={"Статус зачёта": "Ориентир по порогу"})  # noqa: E712
     return active.to_csv(index=False, sep=";").encode("utf-8-sig")
 
 
